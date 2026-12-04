@@ -1327,4 +1327,241 @@
       });
 
       html += `</tbody></table></body></html>`;
-      const blob =
+      const blob = new Blob(["\ufeff", html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Devolucoes_ML_Construmulti_${new Date().toISOString().slice(0, 10)}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast("Planilha XLS gerada!", "green");
+    }
+
+    function exportarPDF() {
+      const lista = obterRegistrosFiltrados();
+      if (lista.length === 0) {
+        mostrarToast("Não há registros para exportar.", "amber");
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        mostrarToast("Biblioteca PDF não carregou. Verifique a internet.", "red");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      doc.setFillColor(255, 230, 0);
+      doc.rect(0, 0, 297, 22, "F");
+      doc.setTextColor(45, 50, 119);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("AGÊNCIA CONSTRUMULTI — CONTROLE DE DEVOLUÇÕES MERCADO LIVRE", 14, 10);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text(`Emitido em: ${new Date().toLocaleString("pt-BR")}  |  Total: ${lista.length} pacote(s)`, 14, 17);
+
+      const linhas = lista.map((reg) => {
+        const sla = calcularMetricasPrazo(reg);
+        const rotuloPdf = sla.chaveFiltro === "verde"
+          ? `[OK <=3d] No Prazo (${sla.diasDecorridos}d)`
+          : sla.chaveFiltro === "amarelo"
+          ? `[ALERTA 4-5d] Alerta (${sla.diasDecorridos}d)`
+          : sla.chaveFiltro === "vermelho"
+          ? `[ATRASADO >5d] Atrasado (${sla.diasDecorridos}d)`
+          : `[BAIXADO ML] Baixado (${sla.diasDecorridos}d)`;
+
+        return {
+          rowData: [
+            rotuloPdf,
+            reg.pacoteId,
+            reg.motivo,
+            reg.motorista,
+            reg.operador,
+            formatarDataHora(reg.dataHoraRegistro),
+            formatarData(reg.dataLimite),
+            reg.dataHoraBaixa ? formatarDataHora(reg.dataHoraBaixa) : "-"
+          ],
+          sla
+        };
+      });
+
+      doc.autoTable({
+        startY: 27,
+        head: [["Status SLA", "ID do Pacote", "Motivo", "Motorista", "Operador", "Recebimento", "Limite (5d)", "Baixa ML"]],
+        body: linhas.map((item) => item.rowData),
+        styles: { fontSize: 8, cellPadding: 2.5 },
+        headStyles: { fillColor: [45, 50, 119], textColor: [255, 255, 255], fontStyle: "bold" },
+        didParseCell: function (data) {
+          if (data.section === "body") {
+            const slaInfo = linhas[data.row.index]?.sla;
+            if (slaInfo) {
+              data.cell.styles.fillColor = slaInfo.corPdfRgb;
+              data.cell.styles.textColor = slaInfo.textoPdfRgb;
+              if (data.column.index === 0 || data.column.index === 1) data.cell.styles.fontStyle = "bold";
+            }
+          }
+        }
+      });
+
+      doc.save(`Relatorio_Devolucoes_ML_Construmulti_${new Date().toISOString().slice(0, 10)}.pdf`);
+      mostrarToast("Relatório PDF gerado!", "green");
+    }
+
+    function salvarPreferenciaEquipe(motorista, operador) {
+      let salvo = { motoristas: [], operadores: [], ultimoOperador: "" };
+      try { salvo = JSON.parse(localStorage.getItem(EQUIPE_KEY) || JSON.stringify(salvo)); } catch (_) {}
+      if (motorista && !salvo.motoristas.includes(motorista)) salvo.motoristas.unshift(motorista);
+      if (operador && !salvo.operadores.includes(operador)) salvo.operadores.unshift(operador);
+      salvo.motoristas = salvo.motoristas.slice(0, 12);
+      salvo.operadores = salvo.operadores.slice(0, 8);
+      salvo.ultimoOperador = operador;
+      try { localStorage.setItem(EQUIPE_KEY, JSON.stringify(salvo)); } catch (_) {}
+    }
+
+    function atualizarAutocompletes() {
+      let salvo = { motoristas: [], operadores: [], ultimoOperador: "" };
+      try { salvo = JSON.parse(localStorage.getItem(EQUIPE_KEY) || JSON.stringify(salvo)); } catch (_) {}
+
+      const motoristasSet = new Set([...salvo.motoristas, ...state.registros.map((r) => r.motorista).filter(Boolean)]);
+      const operadoresSet = new Set([...salvo.operadores, ...state.registros.map((r) => r.operador).filter(Boolean)]);
+
+      document.getElementById("listaMotoristas").innerHTML = [...motoristasSet].map((m) => `<option value="${m}">`).join("");
+      document.getElementById("listaOperadores").innerHTML = [...operadoresSet].map((o) => `<option value="${o}">`).join("");
+
+      document.getElementById("atalhosMotoristas").innerHTML = [...motoristasSet].slice(0, 4).map((m) =>
+        `<button type="button" onclick="document.getElementById('inputMotorista').value='${m.replace(/'/g, "\\'")}'" class="chip-btn">${m}</button>`
+      ).join("");
+
+      document.getElementById("atalhosOperadores").innerHTML = [...operadoresSet].slice(0, 4).map((o) =>
+        `<button type="button" onclick="document.getElementById('inputOperador').value='${o.replace(/'/g, "\\'")}'" class="chip-btn">${o}</button>`
+      ).join("");
+
+      const campoOp = document.getElementById("inputOperador");
+      if (!campoOp.value && salvo.ultimoOperador) campoOp.value = salvo.ultimoOperador;
+    }
+
+    function alternarFixarEquipe() {
+      state.equipeFixada = !state.equipeFixada;
+      document.getElementById("iconeCadeado").textContent = state.equipeFixada ? "🔒" : "🔓";
+      document.getElementById("textoFixarEquipe").textContent = state.equipeFixada ? "Motorista e Operador Fixados" : "Fixar Motorista e Operador";
+    }
+
+    function alternarModo(modo) {
+      const ind = document.getElementById("painelIndividual");
+      const lot = document.getElementById("painelLote");
+      const tabInd = document.getElementById("tabIndividual");
+      const tabLot = document.getElementById("tabLote");
+
+      if (modo === "lote") {
+        if (ind) ind.classList.add("hidden");
+        if (lot) lot.classList.remove("hidden");
+        if (tabLot) tabLot.className = "btn btn-navy";
+        if (tabInd) tabInd.className = "btn btn-light";
+        setTimeout(() => {
+          const ta = document.getElementById("textareaLote");
+          if (ta) ta.focus();
+        }, 50);
+      } else {
+        if (lot) lot.classList.add("hidden");
+        if (ind) ind.classList.remove("hidden");
+        if (tabInd) tabInd.className = "btn btn-navy";
+        if (tabLot) tabLot.className = "btn btn-light";
+        setTimeout(() => {
+          const ic = document.getElementById("inputCodigo");
+          if (ic) ic.focus();
+        }, 50);
+      }
+    }
+
+    function atualizarContadorLote() {
+      const linhas = document.getElementById("textareaLote").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      document.getElementById("contadorLote").textContent = `${linhas.length} pacote(s) na lista`;
+    }
+
+    function processarFoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const maxDim = 800;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          state.fotoAtualBase64 = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("previewFotoImg").src = state.fotoAtualBase64;
+          document.getElementById("previewFotoBox").classList.remove("hidden");
+          document.getElementById("previewFotoBox").style.display = "flex";
+          document.getElementById("labelFoto").textContent = "Trocar Foto";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function limparFoto() {
+      state.fotoAtualBase64 = "";
+      document.getElementById("inputFoto").value = "";
+      document.getElementById("previewFotoImg").src = "";
+      document.getElementById("previewFotoBox").classList.add("hidden");
+      document.getElementById("previewFotoBox").style.display = "none";
+      document.getElementById("labelFoto").textContent = "Anexar / Tirar Foto";
+    }
+
+    function abrirModalFoto(uid, pacoteId) {
+      const src = state.fotosLocais[uid];
+      if (!src) return;
+      document.getElementById("modalFotoTitulo").textContent = `Foto do Pacote — ID ${pacoteId}`;
+      document.getElementById("modalFotoImg").src = src;
+      document.getElementById("modalFoto").classList.add("open");
+    }
+
+    function fecharModalFoto() {
+      document.getElementById("modalFoto").classList.remove("open");
+    }
+
+    function filtrarPorCard(status) {
+      document.getElementById("filtroStatus").value = status;
+      renderizarTabela();
+    }
+
+    function limparFiltros() {
+      document.getElementById("inputBusca").value = "";
+      document.getElementById("filtroStatus").value = "ativos";
+      document.getElementById("filtroMotivo").value = "todos";
+      renderizarTabela();
+    }
+
+    function mostrarToast(mensagem, tipo = "green") {
+      const toast = document.getElementById("toast");
+      const cores = { green: "#059669", amber: "#D97706", red: "#DC2626" };
+      toast.style.backgroundColor = cores[tipo] || cores.green;
+      toast.textContent = mensagem;
+      toast.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3200);
+    }
+
+    document.getElementById("inputCodigo").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        registrarPacoteIndividual();
+      }
+    });
+
+    atualizarAutocompletes();
+    renderizarTabela();
+    buscarDadosFirebase();
+    setInterval(buscarDadosFirebase, 15000);
+  </script>
+</body>
+</html>
