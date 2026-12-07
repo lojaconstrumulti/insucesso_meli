@@ -1,1 +1,2528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Devoluções ML — Agência Construmulti</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --ml-yellow: #FFE600;
+      --ml-navy: #2D3277;
+      --ml-blue: #3483FA;
+      --ml-blue-hover: #2968C8;
+      --bg-page: #EDEDED;
+      --bg-card: #FFFFFF;
+      --text-main: #333333;
+      --text-muted: #6B7280;
+      --border-light: #E5E7EB;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ml-header {
+      background-color: var(--ml-yellow);
+      border-bottom: 1px solid rgba(45, 50, 119, 0.14);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background-color: var(--ml-navy);
+      color: var(--ml-yellow);
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ml-navy);
+    }
+
+    .agency-pill {
+      background-color: var(--ml-navy);
+      color: var(--ml-yellow);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: rgba(45, 50, 119, 0.85);
+      font-weight: 500;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .dot-amber { background-color: #D97706; }
+    .dot-green { background-color: #059669; }
+    .dot-yellow { background-color: #F59E0B; }
+    .dot-red { background-color: #DC2626; }
+
+    .pulse-red {
+      animation: pulseRed 2s infinite;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover { opacity: 0.94; }
+
+    .btn-xls { background-color: #059669; color: #FFFFFF; }
+    .btn-pdf { background-color: #E11D48; color: #FFFFFF; }
+    .btn-primary { background-color: var(--ml-blue); color: #FFFFFF; }
+    .btn-primary:hover { background-color: var(--ml-blue-hover); }
+    .btn-navy { background-color: var(--ml-navy); color: var(--ml-yellow); }
+    .btn-light {
+      background-color: #FFFFFF;
+      color: #374151;
+      border: 1px solid #D1D5DB;
+    }
+    .btn-light:hover { background-color: #F3F4F6; }
+
+    main {
+      flex: 1;
+      padding: 20px 0 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .kpi-card:hover { border-color: var(--ml-blue); }
+    .kpi-verde { border-left: 4px solid #10B981; }
+    .kpi-amarelo { border-left: 4px solid #FBBF24; }
+    .kpi-vermelho { border-left: 4px solid #DC2626; }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      color: var(--ml-navy);
+    }
+
+    .kpi-sub { font-size: 11px; color: #9CA3AF; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+
+    .card-top {
+      background: #F9FAFB;
+      border-bottom: 1px solid var(--border-light);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-body { padding: 20px; }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid-ind {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: end;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #F3F4F6;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #D1D5DB;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #FFFFFF;
+      color: #111827;
+    }
+
+    input.code-input, textarea.code-textarea {
+      border: 2px solid var(--ml-blue);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .chip-btn {
+      background: #F3F4F6;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      color: #374151;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover { background: #E5E7EB; }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      padding: 14px 16px;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: #F3F4F6;
+      color: #4B5563;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #F3F4F6;
+      vertical-align: middle;
+    }
+
+    .row-verde { background-color: #FFFFFF; }
+    .row-amarelo { background-color: #FFFBEB; }
+    .row-vermelho { background-color: #FEF2F2; }
+    .row-baixado { background-color: #F9FAFB; color: #6B7280; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-verde { background: #DCFCE7; color: #166534; }
+    .badge-amarelo { background: #FEF3C7; color: #92400E; }
+    .badge-vermelho { background: #FEE2E2; color: #991B1B; }
+    .badge-baixado { background: #E5E7EB; color: #374151; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 14px;
+      max-width: 480px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-head {
+      background: var(--ml-navy);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lote-cam-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      padding: 12px 16px;
+      border-radius: 10px;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .hidden { display: none !important; }
+  
+    .search-card-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .search-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .search-results-area {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-row-card {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .result-row-card.selected-row {
+      outline: 2px solid var(--ml-blue);
+      background-color: #F0F7FF !important;
+    }
+
+    .retirada-banner {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .retirada-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.65);
+      display: none;
+      justify-content: flex-end;
+      z-index: 55;
+    }
+
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer-panel {
+      background: #F9FAFB;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      overflow-y: auto;
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer-head {
+      background: var(--ml-navy);
+      color: #FFFFFF;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-filters {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .protocol-box {
+      background: #F8FAFC;
+      border: 1px dashed #64748B;
+      border-radius: 10px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+  </style>
+</head>
+<body>
+
+  <header class="ml-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo">ML</div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">Controle de Devoluções ML</h1>
+            <span class="agency-pill">Agência Construmulti</span>
+          </div>
+          <div class="brand-sub">
+            <span>Prazo médio: 3 dias • Limite: 5 dias</span>
+            <span>•</span>
+            <span id="syncStatusBadge" class="sync-badge">
+              <span id="syncDot" class="dot dot-amber"></span>
+              <span id="syncText">A iniciar...</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" onclick="abrirCentralRegistros()" class="btn btn-navy">
+          📋 Todos os Registros (<span id="badgeQtdTodos">0</span>)
+        </button>
+        <button type="button" onclick="abrirModalProtocolos()" class="btn btn-light">
+          🧾 Protocolos (<span id="badgeQtdProtocolos">0</span>)
+        </button>
+        <button type="button" onclick="exportarXLS()" class="btn btn-xls">Baixar XLS</button>
+        <button type="button" onclick="exportarPDF()" class="btn btn-pdf">Baixar PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPIs -->
+    <section class="kpi-grid">
+      <button type="button" onclick="abrirCentralRegistros('ativos')" class="kpi-card">
+        <div class="kpi-label">Em Agência (Ativos)</div>
+        <div id="kpiTotalAtivos" class="kpi-value">0</div>
+        <div class="kpi-sub">Aguardando envio ML</div>
+      </button>
+
+      <button type="button" onclick="abrirCentralRegistros('verde')" class="kpi-card kpi-verde">
+        <div class="kpi-label" style="color:#047857;">
+          <span>No Prazo (≤ 3d)</span>
+          <span class="dot dot-green"></span>
+        </div>
+        <div id="kpiVerde" class="kpi-value" style="color:#059669;">0</div>
+        <div class="kpi-sub">Dentro do tempo médio</div>
+      </button>
+
+      <button type="button" onclick="abrirCentralRegistros('amarelo')" class="kpi-card kpi-amarelo">
+        <div class="kpi-label" style="color:#B45309;">
+          <span>Alerta (4 a 5d)</span>
+          <span class="dot dot-yellow"></span>
+        </div>
+        <div id="kpiAmarelo" class="kpi-value" style="color:#D97706;">0</div>
+        <div class="kpi-sub">Próximo ao limite</div>
+      </button>
+
+      <button type="button" onclick="abrirCentralRegistros('vermelho')" class="kpi-card kpi-vermelho">
+        <div class="kpi-label" style="color:#B91C1C;">
+          <span>Atrasados (&gt; 5d)</span>
+          <span class="dot dot-red pulse-red"></span>
+        </div>
+        <div id="kpiVermelho" class="kpi-value" style="color:#DC2626;">0</div>
+        <div class="kpi-sub">Prazo limite excedido</div>
+      </button>
+
+      <button type="button" onclick="abrirCentralRegistros('baixados')" class="kpi-card">
+        <div class="kpi-label">Baixados ML</div>
+        <div id="kpiBaixados" class="kpi-value" style="color:#374151;">0</div>
+        <div class="kpi-sub">Histórico entregue</div>
+      </button>
+    </section>
+
+    <!-- Lançamento de Devolução -->
+    <section class="card">
+      <div class="card-top">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="tabIndividual" onclick="alternarModo('individual')" class="btn btn-navy">Bipagem Individual</button>
+          <button type="button" id="tabLote" onclick="alternarModo('lote')" class="btn btn-light">Lançamento em Lote</button>
+          <span style="font-size:12px; color:var(--text-muted); margin-left:4px;">
+            Os registros são salvos diretamente no banco e ocultos da tela principal.
+          </span>
+        </div>
+
+        <button type="button" id="btnFixarEquipe" onclick="alternarFixarEquipe()" class="btn btn-light">
+          <span id="iconeCadeado">🔓</span>
+          <span id="textoFixarEquipe">Fixar Motorista e Operador</span>
+        </button>
+      </div>
+
+      <div class="card-body">
+        <div class="form-grid-3">
+          <div>
+            <label class="field-label">Motorista (Devolvendo) *</label>
+            <input type="text" id="inputMotorista" list="listaMotoristas" placeholder="Nome do entregador..." />
+            <datalist id="listaMotoristas"></datalist>
+            <div id="atalhosMotoristas" class="shortcuts"></div>
+          </div>
+
+          <div>
+            <label class="field-label">Operador (Recebendo) *</label>
+            <input type="text" id="inputOperador" list="listaOperadores" placeholder="Quem está recebendo..." />
+            <datalist id="listaOperadores"></datalist>
+            <div id="atalhosOperadores" class="shortcuts"></div>
+          </div>
+
+          <div>
+            <label class="field-label">Motivo da Devolução *</label>
+            <select id="selectMotivo">
+              <option value="Insucesso na entrega">Insucesso na entrega (ausente / não atende)</option>
+              <option value="Endereço incorreto">Endereço incorreto</option>
+              <option value="Não existe endereço">Não existe endereço</option>
+              <option value="Avariado">Avariado</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label">Caixa / Localização *</label>
+            <select id="selectCaixa" onchange="verificarCaixaPersonalizada(this)">
+              <option value="Caixa 1">📦 Caixa 1</option>
+              <option value="Caixa 2">📦 Caixa 2</option>
+              <option value="Caixa 3">📦 Caixa 3</option>
+              <option value="Caixa 4">📦 Caixa 4</option>
+              <option value="OUTRA">+ Outra caixa...</option>
+            </select>
+            <input type="text" id="inputCaixaCustom" class="hidden" placeholder="Digite o nome da caixa..." style="margin-top:6px; padding:7px 10px; font-size:13px;" />
+          </div>
+        </div>
+
+        <!-- Individual -->
+        <div id="painelIndividual" class="form-grid-ind">
+          <div>
+            <label class="field-label">Bipar Código de Barras, QR Code ou ID *</label>
+            <div class="input-group">
+              <input type="text" id="inputCodigo" class="code-input" placeholder="Bipe aqui, use a câmera ou digite o ID..." />
+              <button type="button" onclick="abrirLeitorCamera('individual')" class="btn btn-navy">Câmera</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">Foto do Pacote (Opcional)</label>
+            <div class="input-group">
+              <label class="btn btn-light" style="flex:1; cursor:pointer;">
+                <span id="labelFoto">Anexar / Tirar Foto</span>
+                <input type="file" id="inputFoto" accept="image/*" capture="environment" class="hidden" onchange="processarFoto(event)" />
+              </label>
+              <div id="previewFotoBox" class="hidden" style="align-items:center; gap:6px;">
+                <img id="previewFotoImg" src="" alt="Prévia" style="width:38px; height:38px; object-fit:cover; border-radius:6px; border:1px solid #D1D5DB;" />
+                <button type="button" onclick="limparFoto()" class="btn btn-light" style="padding:6px 10px; color:#DC2626;">Remover</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button type="button" onclick="registrarPacoteIndividual()" class="btn btn-primary" style="width:100%; padding:11px 16px;">
+              + Registrar Devolução
+            </button>
+          </div>
+        </div>
+
+        <!-- Lote -->
+        <div id="painelLote" class="hidden" style="margin-top:16px; padding-top:16px; border-top:1px solid #F3F4F6;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <label class="field-label" style="margin:0;">Bipagem / Lista em Lote (1 pacote por linha)</label>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" onclick="abrirLeitorCamera('lote')" class="btn btn-navy">Bipar Lote pela Câmera</button>
+              <span id="contadorLote" style="font-size:12px; font-weight:800; color:var(--ml-navy);">0 pacote(s) na lista</span>
+            </div>
+          </div>
+
+          <textarea id="textareaLote" rows="4" class="code-textarea" oninput="atualizarContadorLote()" placeholder="Bipe vários pacotes pela câmera, use um leitor USB ou cole os IDs (1 por linha)..."></textarea>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:10px;">
+            <button type="button" onclick="limparListaLote()" class="btn btn-light">Limpar Lista</button>
+            <button type="button" onclick="registrarLote()" class="btn btn-primary">Registrar Todos do Lote</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Busca de IDs (Individual e Larga Escala em Lote) -->
+    <section class="search-card-box">
+      <div class="search-top-bar">
+        <div>
+          <label class="field-label" style="margin:0; font-size:12px; color:var(--ml-navy);">
+            Consulta e Retirada de Pacotes (Individual ou em Lote)
+          </label>
+          <div style="font-size:12px; color:var(--text-muted);">
+            Digite ou bipe um ID na linha de baixo ou alterne para busca em lote para vários IDs de uma vez.
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnModoBuscaSimples" onclick="alternarModoBusca('simples')" class="btn btn-navy" style="padding:7px 12px; font-size:12px;">
+            Busca Simples
+          </button>
+          <button type="button" id="btnModoBuscaLote" onclick="alternarModoBusca('lote')" class="btn btn-light" style="padding:7px 12px; font-size:12px;">
+            Busca em Lote (Larga Escala)
+          </button>
+          <button type="button" onclick="abrirCentralRegistros('todos')" class="btn btn-light" style="padding:7px 12px; font-size:12px;">
+            Ver Todos os Registros
+          </button>
+        </div>
+      </div>
+
+      <!-- Busca Simples -->
+      <div id="boxBuscaSimples" class="input-group">
+        <input type="text" id="inputBuscaInicial" class="code-input" oninput="executarBuscaInicial()" onkeydown="if(event.key==='Enter'){event.preventDefault();executarBuscaInicial();}" placeholder="Digite ou bipe o ID do pacote para localizar na linha abaixo..." />
+        <button type="button" onclick="executarBuscaInicial()" class="btn btn-primary">Buscar ID</button>
+        <button type="button" onclick="limparBuscaInicial()" class="btn btn-light">Limpar</button>
+      </div>
+
+      <!-- Busca em Lote -->
+      <div id="boxBuscaLote" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:12px; font-weight:700; color:var(--ml-navy);">Bipe ou cole os IDs para retirada em lote:</span>
+          <button type="button" onclick="abrirLeitorCamera('buscaLote')" class="btn btn-navy" style="padding:6px 12px; font-size:12px;">Bipar Lote pela Câmera</button>
+        </div>
+        <textarea id="textareaBuscaLote" rows="4" class="code-textarea" oninput="atualizarContadorBuscaLote()" placeholder="Cole ou bipe dezenas/centenas de IDs de pacotes (1 por linha, vírgula ou espaço)..."></textarea>
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+          <span id="contadorBuscaLote" style="font-size:12px; font-weight:700; color:var(--ml-navy);">0 ID(s) informado(s)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="limparBuscaInicial()" class="btn btn-light">Limpar Lote</button>
+            <button type="button" onclick="executarBuscaLote()" class="btn btn-primary">Localizar IDs em Lote</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado exibido na linha de baixo -->
+      <div id="resultadoBuscaInicial" class="search-results-area hidden"></div>
+    </section>
+  </main>
+
+  <!-- Gaveta / Central Completa de Registros -->
+  <div id="drawerRegistros" class="drawer-backdrop" onclick="fecharCentralRegistros()">
+    <div class="drawer-panel" onclick="event.stopPropagation()">
+      <div class="drawer-head">
+        <div>
+          <h2 style="margin:0; font-size:17px; font-weight:800; color:var(--ml-yellow);">
+            Central de Registros de Devolução (<span id="contagemFiltrada">0</span>)
+          </h2>
+          <div style="font-size:12px; opacity:0.85;">Todos os status, filtros por período e motivo, baixa com protocolo e exportação</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="exportarXLS()" class="btn btn-xls" style="padding:7px 12px; font-size:12px;">Baixar XLS</button>
+          <button type="button" onclick="exportarPDF()" class="btn btn-pdf" style="padding:7px 12px; font-size:12px;">Baixar PDF</button>
+          <button type="button" onclick="fecharCentralRegistros()" class="btn btn-light" style="padding:7px 12px; font-size:12px;">Fechar ✕</button>
+        </div>
+      </div>
+
+      <div class="drawer-filters">
+        <div>
+          <label class="field-label">Buscar Texto / ID</label>
+          <input type="text" id="inputBusca" oninput="renderizarTabela()" placeholder="ID, Motorista, Operador ou Motivo..." />
+        </div>
+
+        <div>
+          <label class="field-label">Status</label>
+          <select id="filtroStatus" onchange="renderizarTabela()">
+            <option value="todos">Todos os Status (Ativos + Baixados)</option>
+            <option value="ativos">Em Agência (Todos Ativos)</option>
+            <option value="verde">🟢 No Prazo (até 3 dias)</option>
+            <option value="amarelo">🟡 Alerta Tempo Médio (4 a 5 dias)</option>
+            <option value="vermelho">🔴 Atrasados (acima de 5 dias)</option>
+            <option value="baixados">✔️ Já Baixados (Entregues ML)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Tipo de Devolução (Motivo)</label>
+          <select id="filtroMotivo" onchange="renderizarTabela()">
+            <option value="todos">Todos os Tipos de Devolução</option>
+            <option value="Insucesso na entrega">Insucesso na entrega</option>
+            <option value="Endereço incorreto">Endereço incorreto</option>
+            <option value="Não existe endereço">Não existe endereço</option>
+            <option value="Avariado">Avariado</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Caixa / Localização</label>
+          <select id="filtroCaixa" onchange="renderizarTabela()">
+            <option value="todos">Todas as Caixas</option>
+            <option value="Caixa 1">📦 Caixa 1</option>
+            <option value="Caixa 2">📦 Caixa 2</option>
+            <option value="Caixa 3">📦 Caixa 3</option>
+            <option value="Caixa 4">📦 Caixa 4</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Data Inicial</label>
+          <input type="date" id="filtroDataInicio" onchange="renderizarTabela()" style="width:100%; padding:9px 10px; border:1px solid #D1D5DB; border-radius:8px; font-size:13px;" />
+        </div>
+
+        <div>
+          <label class="field-label">Data Final</label>
+          <input type="date" id="filtroDataFim" onchange="renderizarTabela()" style="width:100%; padding:9px 10px; border:1px solid #D1D5DB; border-radius:8px; font-size:13px;" />
+        </div>
+
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" onclick="limparFiltros()" class="btn btn-light" style="width:100%;">Limpar Filtros</button>
+        </div>
+      </div>
+
+      <div style="padding:16px 20px; flex:1;">
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Prazo / Status</th>
+                  <th>ID do Pacote</th>
+                  <th>Caixa</th>
+                  <th>Motivo</th>
+                  <th>Motorista / Operador</th>
+                  <th>Recebimento</th>
+                  <th>Vencimento (5d)</th>
+                  <th style="text-align:center;">Foto</th>
+                  <th style="text-align:right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCorpo"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Retirada / Baixa com Motorista, Placa e Protocolo -->
+  <div id="modalRetirada" class="modal-backdrop" onclick="fecharModalRetirada()">
+    <div class="modal-box" style="max-width:580px;" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:14px; color:var(--ml-yellow);">Confirmar Retirada / Baixa ML</strong>
+          <div id="subtituloModalRetirada" style="font-size:11px; opacity:0.85;">Preencha motorista e placa para gerar o protocolo</div>
+        </div>
+        <button type="button" onclick="fecharModalRetirada()" style="background:none; border:none; color:#FFFFFF; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#4B5563;">Dados do Veículo / Coleta</span>
+          <button type="button" id="btnTravarRetirada" onclick="alternarTravaRetirada()" class="btn btn-light" style="padding:5px 10px; font-size:12px;">
+            <span id="iconeTravaRetirada">🔓</span>
+            <span id="textoTravaRetirada">Travar Motorista e Placa</span>
+          </button>
+        </div>
+
+        <div id="resumoPacotesRetirada" style="background:#F3F4F6; padding:10px 12px; border-radius:8px; font-size:12px; font-weight:700; color:var(--ml-navy); max-height:110px; overflow-y:auto;"></div>
+
+        <div class="retirada-grid">
+          <div>
+            <label class="field-label">Nome do Motorista (Retirada)</label>
+            <input type="text" id="inputMotoristaRetirada" list="listaMotoristas" placeholder="Ex: Carlos Silva" />
+            <div id="atalhosMotoristasRetirada" class="shortcuts"></div>
+          </div>
+          <div>
+            <label class="field-label">Placa do Veículo</label>
+            <input type="text" id="inputPlacaRetirada" list="listaPlacasRetirada" placeholder="Ex: ABC-1D23" oninput="this.value=this.value.toUpperCase()" />
+            <datalist id="listaPlacasRetirada"></datalist>
+            <div id="atalhosPlacasRetirada" class="shortcuts"></div>
+          </div>
+        </div>
+
+        <div id="areaProtocoloGerado" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <label class="field-label" style="margin:0; color:#047857;">Protocolo de Retirada Gerado</label>
+          <div id="textoProtocoloGerado" class="protocol-box"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" onclick="incluirProtocoloNoRelatorioAtual()" class="btn btn-xls" style="flex:1;">
+              + Acrescentar Protocolo ao Relatório
+            </button>
+            <button type="button" onclick="copiarProtocoloAtual()" class="btn btn-light">Copiar Protocolo</button>
+          </div>
+        </div>
+
+        <div id="botoesAcaoRetirada" style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" onclick="fecharModalRetirada()" class="btn btn-light">Cancelar</button>
+          <button type="button" onclick="confirmarRetiradaComProtocolo()" class="btn btn-primary">
+            Confirmar Retirada e Gerar Protocolo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lista de Protocolos para Auditoria -->
+  <div id="modalProtocolos" class="modal-backdrop" onclick="fecharModalProtocolos()">
+    <div class="modal-box" style="max-width:640px;" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:14px; color:var(--ml-yellow);">Protocolos de Retirada — Auditoria</strong>
+          <div style="font-size:11px; opacity:0.85;">Protocolos gerados e incluídos nos relatórios XLS/PDF</div>
+        </div>
+        <button type="button" onclick="fecharModalProtocolos()" style="background:none; border:none; color:#FFFFFF; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" id="listaProtocolosBody" style="max-height:70vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Modal Câmera -->
+  <div id="modalCamera" class="modal-backdrop" onclick="fecharLeitorCamera()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <div id="tituloModalCamera" style="font-size:14px; font-weight:800; color:var(--ml-yellow);">Bipar Código / QR Code</div>
+          <div id="subtituloModalCamera" style="font-size:11px; opacity:0.85;">Aponte para o código do pacote</div>
+        </div>
+        <button type="button" onclick="fecharLeitorCamera()" style="background:none; border:none; color:#FFFFFF; font-size:22px; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="leitorCameraContainer" style="width:100%; min-height:240px; background:#000000; border-radius:10px; overflow:hidden;"></div>
+
+        <div id="painelFeedbackLoteCamera" class="lote-cam-box hidden">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--ml-navy);">
+            <span>Leitura contínua em lote</span>
+            <span id="badgeContagemCameraLote">0 na lista</span>
+          </div>
+          <div id="ultimoLidoCameraMsg" style="font-size:12px; font-family:monospace; margin-top:4px;">Aguardando leitura...</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:#4B5563;">
+          <span id="statusCameraMsg">A iniciar câmera...</span>
+          <label id="boxChkRegistrarDireto" style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ml-navy); cursor:pointer;">
+            <input type="checkbox" id="chkRegistrarAoLer" checked />
+            <span>Registrar direto ao ler</span>
+          </label>
+        </div>
+
+        <button type="button" id="btnFecharCameraModal" onclick="fecharLeitorCamera()" class="btn btn-light" style="width:100%;">
+          Cancelar / Fechar Câmera
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Foto -->
+  <div id="modalFoto" class="modal-backdrop" onclick="fecharModalFoto()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <strong id="modalFotoTitulo" style="font-size:13px;">Foto do Pacote</strong>
+        <button type="button" onclick="fecharModalFoto()" style="background:none; border:none; color:#FFFFFF; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="background:#111827; align-items:center;">
+        <img id="modalFotoImg" src="" alt="Foto do pacote" style="max-width:100%; max-height:70vh; border-radius:8px;" />
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DB_BASE_URL = "https://devolucoes-meli-default-rtdb.firebaseio.com/construmulti/devolucoesMeli";
+    const PROTOCOLOS_DB_URL = "https://devolucoes-meli-default-rtdb.firebaseio.com/construmulti/protocolosRetirada";
+    const LOCAL_KEY = "construmulti_devolucoes_ml_v5";
+    const PROTOCOLOS_LOCAL_KEY = "construmulti_protocolos_retirada_v1";
+    const FOTOS_LOCAL_KEY = "construmulti_devolucoes_fotos_v1";
+    const EQUIPE_KEY = "construmulti_equipe_ml_v1";
+
+    const state = {
+      registros: [],
+      protocolos: [],
+      fotosLocais: {},
+      fotoAtualBase64: "",
+      equipeFixada: false,
+      html5QrCode: null,
+      cameraAtiva: false,
+      modoCameraAtual: "individual",
+      ultimoCodigoLote: "",
+      ultimoTimestampLote: 0,
+      uidsRetiradaPendentes: [],
+      ultimoProtocoloGerado: null,
+      idsSelecionadosBusca: new Set(),
+      retiradaTravada: false,
+      motoristaRetiradaTravado: "",
+      placaRetiradaTravada: ""
+    };
+
+    try {
+      state.fotosLocais = JSON.parse(localStorage.getItem(FOTOS_LOCAL_KEY) || "{}");
+    } catch (_) {
+      state.fotosLocais = {};
+    }
+
+    try {
+      const salvo = localStorage.getItem(LOCAL_KEY) || localStorage.getItem("construmulti_devolucoes_ml_v4");
+      state.registros = salvo ? JSON.parse(salvo) : [];
+    } catch (_) {
+      state.registros = [];
+    }
+
+    try {
+      const protSalvos = localStorage.getItem(PROTOCOLOS_LOCAL_KEY);
+      state.protocolos = protSalvos ? JSON.parse(protSalvos) : [];
+    } catch (_) {
+      state.protocolos = [];
+    }
+
+    function atualizarStatusSync(conectado, texto) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      if (dot) dot.className = conectado ? "dot dot-green" : "dot dot-amber";
+      if (label) label.textContent = texto;
+    }
+
+    async function buscarDadosFirebase() {
+      try {
+        const [respReg, respProt] = await Promise.all([
+          fetch(`${DB_BASE_URL}.json`, { cache: "no-store" }),
+          fetch(`${PROTOCOLOS_DB_URL}.json`, { cache: "no-store" }).catch(() => null)
+        ]);
+        if (!respReg.ok) throw new Error(`HTTP ${respReg.status}`);
+        const data = await respReg.json();
+        if (data && Object.keys(data).length > 0) {
+          state.registros = Object.values(data).sort((a, b) => new Date(b.dataHoraRegistro) - new Date(a.dataHoraRegistro));
+          try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.registros)); } catch (_) {}
+        } else if (state.registros.length > 0) {
+          for (const reg of state.registros) {
+            await enviarRegistroFirebase(reg);
+          }
+        }
+
+        if (respProt && respProt.ok) {
+          const protData = await respProt.json();
+          if (protData && Object.keys(protData).length > 0) {
+            state.protocolos = Object.values(protData).sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+            try { localStorage.setItem(PROTOCOLOS_LOCAL_KEY, JSON.stringify(state.protocolos)); } catch (_) {}
+          }
+        }
+
+        atualizarStatusSync(true, "Sincronizado (Firebase)");
+        atualizarAutocompletes();
+        renderizarTabela();
+        atualizarBadgesProtocolos();
+      } catch (err) {
+        console.warn("Firebase indisponível no momento:", err);
+        atualizarStatusSync(false, "Modo local (verifique rede)");
+      }
+    }
+
+    async function enviarRegistroFirebase(registro) {
+      try {
+        await fetch(`${DB_BASE_URL}/${encodeURIComponent(registro.uid)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(registro)
+        });
+        atualizarStatusSync(true, "Sincronizado (Firebase)");
+      } catch (err) {
+        console.warn("Falha ao enviar ao Firebase:", err);
+        atualizarStatusSync(false, "Salvo localmente");
+      }
+    }
+
+    async function enviarProtocoloFirebase(protocolo) {
+      try {
+        await fetch(`${PROTOCOLOS_DB_URL}/${encodeURIComponent(protocolo.protocoloId)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(protocolo)
+        });
+      } catch (_) {}
+    }
+
+    async function removerRegistroFirebase(uid) {
+      try {
+        await fetch(`${DB_BASE_URL}/${encodeURIComponent(uid)}.json`, {
+          method: "DELETE"
+        });
+      } catch (err) {
+        console.warn("Falha ao remover no Firebase:", err);
+      }
+    }
+
+    function extrairIdPacote(valorBruto) {
+      const limpo = String(valorBruto || "").trim();
+      if (!limpo) return "";
+
+      const apenasDigitos = limpo.replace(/\D/g, "");
+      if (apenasDigitos.length === 44 && !limpo.includes("http") && !limpo.startsWith("{")) {
+        return "";
+      }
+
+      if (limpo.startsWith("{") && limpo.endsWith("}")) {
+        try {
+          const obj = JSON.parse(limpo);
+          const candidato = obj.id || obj.shipment_id || obj.shipmentId || obj.codigo || obj.tracking;
+          if (candidato) return String(candidato).trim();
+        } catch (_) {}
+      }
+
+      if (limpo.includes("http://") || limpo.includes("https://") || limpo.includes("?")) {
+        try {
+          const url = new URL(limpo.startsWith("http") ? limpo : "https://ml.com/" + limpo);
+          const paramId = url.searchParams.get("id") || url.searchParams.get("shipment_id") || url.searchParams.get("tracking");
+          if (paramId) return paramId.trim();
+          const partes = url.pathname.split("/").filter(Boolean);
+          if (partes.length > 0) return partes[partes.length - 1].trim();
+        } catch (_) {}
+      }
+
+      const matchEnvio = limpo.match(/(?:envio|id|shipment)\s*[:#-]?\s*([A-Za-z0-9_-]{6,25})/i);
+      if (matchEnvio && matchEnvio[1]) {
+        return matchEnvio[1].trim();
+      }
+
+      return limpo;
+    }
+
+    function emitirBipLeitura() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1046, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.11);
+      } catch (_) {}
+    }
+
+    function calcularMetricasPrazo(reg) {
+      if (reg.status === "baixado") {
+        const dias = Math.max(0, Math.floor((new Date(reg.dataHoraBaixa || reg.dataHoraRegistro) - new Date(reg.dataHoraRegistro)) / 86400000));
+        return {
+          classeLinha: "row-baixado",
+          badgeHtml: `<span class="badge badge-baixado">✔️ Baixado ML (${dias}d)</span>`,
+          statusSla: `✔️ BAIXADO ML (${dias}d)`,
+          chaveFiltro: "baixados",
+          diasDecorridos: dias,
+          corRelatorioHex: "#E5E7EB",
+          corTextoHex: "#374151",
+          corPdfRgb: [229, 231, 235],
+          textoPdfRgb: [55, 65, 81]
+        };
+      }
+
+      const dias = Math.max(0, Math.floor((new Date() - new Date(reg.dataHoraRegistro)) / 86400000));
+
+      if (dias > 5) {
+        return {
+          classeLinha: "row-vermelho",
+          badgeHtml: `<span class="badge badge-vermelho"><span class="dot dot-red pulse-red"></span> Atrasado (${dias}d)</span>`,
+          statusSla: `🔴 ATRASADO >5d (${dias}d)`,
+          chaveFiltro: "vermelho",
+          diasDecorridos: dias,
+          corRelatorioHex: "#FEE2E2",
+          corTextoHex: "#991B1B",
+          corPdfRgb: [254, 226, 226],
+          textoPdfRgb: [153, 27, 27]
+        };
+      }
+
+      if (dias >= 4) {
+        return {
+          classeLinha: "row-amarelo",
+          badgeHtml: `<span class="badge badge-amarelo"><span class="dot dot-yellow"></span> Alerta (${dias}d)</span>`,
+          statusSla: `🟡 ALERTA 4-5d (${dias}d)`,
+          chaveFiltro: "amarelo",
+          diasDecorridos: dias,
+          corRelatorioHex: "#FEF3C7",
+          corTextoHex: "#92400E",
+          corPdfRgb: [254, 243, 199],
+          textoPdfRgb: [146, 64, 14]
+        };
+      }
+
+      return {
+        classeLinha: "row-verde",
+        badgeHtml: `<span class="badge badge-verde"><span class="dot dot-green"></span> No Prazo (${dias}d)</span>`,
+        statusSla: `🟢 NO PRAZO <=3d (${dias}d)`,
+        chaveFiltro: "verde",
+        diasDecorridos: dias,
+        corRelatorioHex: "#DCFCE7",
+        corTextoHex: "#166534",
+        corPdfRgb: [220, 252, 231],
+        textoPdfRgb: [22, 101, 52]
+      };
+    }
+
+    function formatarDataHora(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatarData(iso) {
+      if (!iso) return "-";
+      return new Date(iso).toLocaleDateString("pt-BR");
+    }
+
+    async function salvarNoBanco(registro) {
+      const idx = state.registros.findIndex((r) => r.uid === registro.uid);
+      if (idx >= 0) state.registros[idx] = registro;
+      else state.registros.unshift(registro);
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.registros)); } catch (_) {}
+      atualizarAutocompletes();
+      renderizarTabela();
+      if (document.getElementById("resultadoBuscaInicial") && !document.getElementById("resultadoBuscaInicial").classList.contains("hidden")) {
+        executarBuscaInicial();
+      }
+      await enviarRegistroFirebase(registro);
+    }
+
+    function verificarCaixaPersonalizada(selectEl) {
+      const inputCustom = document.getElementById("inputCaixaCustom");
+      if (!inputCustom) return;
+      if (selectEl.value === "OUTRA") {
+        inputCustom.classList.remove("hidden");
+        inputCustom.focus();
+      } else {
+        inputCustom.classList.add("hidden");
+      }
+    }
+
+    function obterCaixaSelecionada() {
+      const sel = document.getElementById("selectCaixa");
+      if (!sel) return "Caixa 1";
+      if (sel.value === "OUTRA") {
+        const custom = (document.getElementById("inputCaixaCustom")?.value || "").trim();
+        return custom || "Não informada";
+      }
+      return sel.value || "Caixa 1";
+    }
+
+    async function alterarCaixaRegistro(uid, novaCaixa) {
+      const reg = state.registros.find((r) => r.uid === uid);
+      if (!reg || !novaCaixa) return;
+      reg.caixa = novaCaixa;
+      await salvarNoBanco(reg);
+      mostrarToast(`Pacote ${reg.pacoteId} movido para ${novaCaixa}.`, "green");
+    }
+
+    async function registrarPacoteIndividual() {
+      const motorista = document.getElementById("inputMotorista").value.trim();
+      const operador = document.getElementById("inputOperador").value.trim();
+      const motivo = document.getElementById("selectMotivo").value;
+      const caixa = obterCaixaSelecionada();
+      const bruto = document.getElementById("inputCodigo").value.trim();
+      const pacoteId = extrairIdPacote(bruto);
+
+      if (!motorista || !operador) {
+        mostrarToast("Preencha o Motorista e o Operador.", "red");
+        return false;
+      }
+      if (!pacoteId) {
+        mostrarToast("Bipe ou informe um ID de pacote válido.", "red");
+        document.getElementById("inputCodigo").focus();
+        return false;
+      }
+
+      const duplicadoAtivo = state.registros.find(
+        (r) => String(r.pacoteId || "").toLowerCase() === pacoteId.toLowerCase() && r.status === "ativo"
+      );
+      if (duplicadoAtivo) {
+        mostrarToast(`O pacote ${pacoteId} já está ativo na agência!`, "amber");
+        document.getElementById("inputCodigo").select();
+        return false;
+      }
+
+      const agora = new Date();
+      const limite = new Date(agora.getTime() + 5 * 86400000);
+      const uid = "DEV_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
+
+      if (state.fotoAtualBase64) {
+        state.fotosLocais[uid] = state.fotoAtualBase64;
+        try { localStorage.setItem(FOTOS_LOCAL_KEY, JSON.stringify(state.fotosLocais)); } catch (_) {}
+      }
+
+      await salvarNoBanco({
+        uid,
+        pacoteId,
+        codigoBruto: bruto,
+        motivo,
+        caixa,
+        motorista,
+        operador,
+        dataHoraRegistro: agora.toISOString(),
+        dataLimite: limite.toISOString(),
+        status: "ativo",
+        dataHoraBaixa: null,
+        retiradaInfo: null,
+        protocolosVinculados: []
+      });
+
+      salvarPreferenciaEquipe(motorista, operador);
+      document.getElementById("inputCodigo").value = "";
+      limparFoto();
+      if (!state.equipeFixada) {
+        document.getElementById("inputMotorista").value = "";
+      }
+      document.getElementById("inputCodigo").focus();
+      mostrarToast(`Pacote ${pacoteId} salvo (${caixa})!`, "green");
+      return true;
+    }
+
+    function adicionarCodigoNaListaLote(idExtraido, targetId = "textareaLote") {
+      const textarea = document.getElementById(targetId);
+      const linhasAtuais = textarea.value
+        .split(/[\r\n,;\s]+/)
+        .map((l) => extrairIdPacote(l))
+        .filter(Boolean);
+
+      const jaNaLista = linhasAtuais.some((item) => item.toLowerCase() === idExtraido.toLowerCase());
+      if (jaNaLista) {
+        document.getElementById("ultimoLidoCameraMsg").textContent = `⚠️ ID ${idExtraido} já está na lista.`;
+        return false;
+      }
+
+      linhasAtuais.push(idExtraido);
+      textarea.value = linhasAtuais.join("\n") + "\n";
+      if (targetId === "textareaBuscaLote") {
+        atualizarContadorBuscaLote();
+      } else {
+        atualizarContadorLote();
+      }
+      document.getElementById("badgeContagemCameraLote").textContent = `${linhasAtuais.length} na lista`;
+      document.getElementById("ultimoLidoCameraMsg").textContent = `✔️ Adicionado: ${idExtraido}`;
+      emitirBipLeitura();
+      return true;
+    }
+
+    async function abrirLeitorCamera(modo = "individual") {
+      state.modoCameraAtual = modo;
+      state.ultimoCodigoLote = "";
+      state.ultimoTimestampLote = 0;
+
+      const modal = document.getElementById("modalCamera");
+      const statusMsg = document.getElementById("statusCameraMsg");
+      const titulo = document.getElementById("tituloModalCamera");
+      const subtitulo = document.getElementById("subtituloModalCamera");
+      const painelLoteCam = document.getElementById("painelFeedbackLoteCamera");
+      const boxChkDireto = document.getElementById("boxChkRegistrarDireto");
+      const btnFechar = document.getElementById("btnFecharCameraModal");
+
+      if (modo === "lote" || modo === "buscaLote") {
+        titulo.textContent = modo === "buscaLote" ? "Bipar Pacotes para Retirada em Lote" : "Bipar Lote Contínuo pela Câmera";
+        subtitulo.textContent = "Aponte para o código de barras superior ou QR code da direita";
+        painelLoteCam.classList.remove("hidden");
+        boxChkDireto.classList.add("hidden");
+        const targetEl = document.getElementById(modo === "buscaLote" ? "textareaBuscaLote" : "textareaLote");
+        const qtdAtual = targetEl.value.split(/[\r\n,;\s]+/).map((l) => l.trim()).filter(Boolean).length;
+        document.getElementById("badgeContagemCameraLote").textContent = `${qtdAtual} na lista`;
+        document.getElementById("ultimoLidoCameraMsg").textContent = "Aponte a câmera para o código do pacote...";
+        btnFechar.textContent = modo === "buscaLote" ? "Concluir e Localizar Pacotes" : "Concluir Leitura em Lote";
+      } else {
+        titulo.textContent = "Bipar Código / QR Code com Câmera";
+        subtitulo.textContent = "Aponte para o código de barras superior ou QR code da direita";
+        painelLoteCam.classList.add("hidden");
+        boxChkDireto.classList.remove("hidden");
+        btnFechar.textContent = "Cancelar / Fechar Câmera";
+      }
+
+      modal.classList.add("open");
+      statusMsg.textContent = "A iniciar câmera...";
+
+      try {
+        if (!window.Html5Qrcode) {
+          statusMsg.textContent = "Leitor de câmera indisponível.";
+          return;
+        }
+        if (!state.html5QrCode) {
+          state.html5QrCode = new Html5Qrcode("leitorCameraContainer");
+        }
+        if (state.cameraAtiva) {
+          await state.html5QrCode.stop();
+          state.cameraAtiva = false;
+        }
+
+        const config = {
+          fps: 10,
+          qrbox: { width: 220, height: 150 },
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.DATA_MATRIX,
+            Html5QrcodeSupportedFormats.CODE_128
+          ]
+        };
+
+        await state.html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          async (decodedText) => {
+            const idExtraido = extrairIdPacote(decodedText);
+            if (!idExtraido) return;
+
+            if (state.modoCameraAtual === "lote" || state.modoCameraAtual === "buscaLote") {
+              const agora = Date.now();
+              if (idExtraido === state.ultimoCodigoLote && agora - state.ultimoTimestampLote < 1800) return;
+              state.ultimoCodigoLote = idExtraido;
+              state.ultimoTimestampLote = agora;
+              adicionarCodigoNaListaLote(idExtraido, state.modoCameraAtual === "buscaLote" ? "textareaBuscaLote" : "textareaLote");
+              return;
+            }
+
+            emitirBipLeitura();
+            const registrarDireto = document.getElementById("chkRegistrarAoLer").checked;
+            document.getElementById("inputCodigo").value = idExtraido;
+            await fecharLeitorCamera();
+
+            if (registrarDireto) {
+              await registrarPacoteIndividual();
+            } else {
+              mostrarToast(`ID ${idExtraido} lido pela câmera!`, "green");
+              document.getElementById("inputCodigo").focus();
+            }
+          },
+          () => {}
+        );
+
+        state.cameraAtiva = true;
+        statusMsg.textContent = modo === "lote"
+          ? "Câmera ativa — passe os pacotes em sequência..."
+          : "Aponte para o código...";
+      } catch (err) {
+        console.error("Erro na câmera:", err);
+        statusMsg.textContent = "Erro ao abrir câmera. Verifique permissão e HTTPS.";
+        mostrarToast("Não foi possível abrir a câmera.", "red");
+      }
+    }
+
+    async function fecharLeitorCamera() {
+      const eraBuscaLote = state.modoCameraAtual === "buscaLote";
+      const modal = document.getElementById("modalCamera");
+      if (state.html5QrCode && state.cameraAtiva) {
+        try {
+          await state.html5QrCode.stop();
+        } catch (_) {}
+        state.cameraAtiva = false;
+      }
+      if (modal) modal.classList.remove("open");
+      if (eraBuscaLote && document.getElementById("textareaBuscaLote").value.trim()) {
+        executarBuscaLote();
+      }
+    }
+
+    function limparListaLote() {
+      document.getElementById("textareaLote").value = "";
+      atualizarContadorLote();
+    }
+
+    async function registrarLote() {
+      const motorista = document.getElementById("inputMotorista").value.trim();
+      const operador = document.getElementById("inputOperador").value.trim();
+      const motivo = document.getElementById("selectMotivo").value;
+      const caixa = obterCaixaSelecionada();
+      const linhas = document.getElementById("textareaLote").value
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (!motorista || !operador) {
+        mostrarToast("Preencha o Motorista e o Operador.", "red");
+        return;
+      }
+      if (linhas.length === 0) {
+        mostrarToast("Adicione ao menos um pacote no lote.", "red");
+        return;
+      }
+
+      let adicionados = 0;
+      let ignorados = 0;
+
+      for (const linha of linhas) {
+        const pacoteId = extrairIdPacote(linha);
+        if (!pacoteId) continue;
+
+        const jaAtivo = state.registros.some(
+          (r) => String(r.pacoteId || "").toLowerCase() === pacoteId.toLowerCase() && r.status === "ativo"
+        );
+        if (jaAtivo) {
+          ignorados++;
+          continue;
+        }
+
+        const agora = new Date();
+        const limite = new Date(agora.getTime() + 5 * 86400000);
+        const uid = "DEV_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+
+        await salvarNoBanco({
+          uid,
+          pacoteId,
+          codigoBruto: linha,
+          motivo,
+          caixa,
+          motorista,
+          operador,
+          dataHoraRegistro: agora.toISOString(),
+          dataLimite: limite.toISOString(),
+          status: "ativo",
+          dataHoraBaixa: null,
+          retiradaInfo: null,
+          protocolosVinculados: []
+        });
+        adicionados++;
+      }
+
+      salvarPreferenciaEquipe(motorista, operador);
+      document.getElementById("textareaLote").value = "";
+      atualizarContadorLote();
+      if (!state.equipeFixada) {
+        document.getElementById("inputMotorista").value = "";
+      }
+
+      mostrarToast(
+        `${adicionados} pacote(s) salvo(s) na ${caixa}${ignorados > 0 ? ` (${ignorados} duplicado(s))` : ""}.`,
+        adicionados > 0 ? "green" : "amber"
+      );
+    }
+
+    // Busca na tela inicial (Simples e Larga Escala em Lote)
+    function alternarModoBusca(modo) {
+      const simples = document.getElementById("boxBuscaSimples");
+      const lote = document.getElementById("boxBuscaLote");
+      const btnSimples = document.getElementById("btnModoBuscaSimples");
+      const btnLote = document.getElementById("btnModoBuscaLote");
+
+      if (modo === "lote") {
+        simples.classList.add("hidden");
+        lote.classList.remove("hidden");
+        btnLote.className = "btn btn-navy";
+        btnSimples.className = "btn btn-light";
+        document.getElementById("textareaBuscaLote").addEventListener("input", atualizarContadorBuscaLote);
+        atualizarContadorBuscaLote();
+      } else {
+        lote.classList.add("hidden");
+        simples.classList.remove("hidden");
+        btnSimples.className = "btn btn-navy";
+        btnLote.className = "btn btn-light";
+      }
+    }
+
+    function atualizarContadorBuscaLote() {
+      const texto = document.getElementById("textareaBuscaLote").value || "";
+      const tokens = texto.split(/[\s,;]+/).map((t) => extrairIdPacote(t)).filter(Boolean);
+      const unicos = [...new Set(tokens.map((t) => t.toLowerCase()))];
+      document.getElementById("contadorBuscaLote").textContent = `${unicos.length} ID(s) informado(s)`;
+    }
+
+    function renderizarListaResultadosBusca(encontrados, termosNaoEncontrados = []) {
+      const box = document.getElementById("resultadoBuscaInicial");
+      if (!encontrados.length && !termosNaoEncontrados.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+
+      box.classList.remove("hidden");
+
+      const ativosEncontrados = encontrados.filter((r) => r.status === "ativo");
+      const selecionadosAtivos = ativosEncontrados.filter((r) => state.idsSelecionadosBusca.has(r.uid));
+
+      let html = `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <strong style="font-size:13px; color:var(--ml-navy);">
+            Resultado na linha de baixo: ${encontrados.length} pacote(s) localizado(s)
+            ${termosNaoEncontrados.length ? ` • <span style="color:#DC2626;">${termosNaoEncontrados.length} não encontrado(s)</span>` : ""}
+          </strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${ativosEncontrados.length > 0 ? `
+              <button type="button" onclick="selecionarTodosBuscaAtivos()" class="btn btn-light" style="padding:6px 10px; font-size:12px;">
+                Selecionar Ativos (${ativosEncontrados.length})
+              </button>
+              <button type="button" onclick="abrirModalRetirada(${JSON.stringify(selecionadosAtivos.length > 0 ? selecionadosAtivos.map((x) => x.uid) : ativosEncontrados.map((x) => x.uid))})" class="btn btn-xls" style="padding:6px 12px; font-size:12px;">
+                Retirar / Baixar Selecionados (${selecionadosAtivos.length > 0 ? selecionadosAtivos.length : ativosEncontrados.length})
+              </button>
+            ` : ""}
+          </div>
+        </div>
+      `;
+
+      if (termosNaoEncontrados.length > 0) {
+        html += `<div style="background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; padding:8px 12px; border-radius:8px; font-size:12px;">
+          <strong>IDs não encontrados:</strong> ${termosNaoEncontrados.join(", ")}
+        </div>`;
+      }
+
+      html += encontrados.map((reg) => {
+        const sla = calcularMetricasPrazo(reg);
+        const marcado = state.idsSelecionadosBusca.has(reg.uid);
+        const retiradaDetalhe = reg.retiradaInfo
+          ? `<div style="font-size:11px; color:#374151; margin-top:3px;">
+               Retirado por: <strong>${reg.retiradaInfo.motorista}</strong> • Placa: <strong>${reg.retiradaInfo.placa}</strong>
+               ${reg.protocolosVinculados && reg.protocolosVinculados.length ? `• Protocolo: <strong>${reg.protocolosVinculados[reg.protocolosVinculados.length - 1]}</strong>` : ""}
+             </div>`
+          : "";
+
+        return `
+          <div class="result-row-card ${sla.classeLinha} ${marcado ? "selected-row" : ""}">
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              ${reg.status === "ativo"
+                ? `<input type="checkbox" ${marcado ? "checked" : ""} onchange="alternarSelecaoBusca('${reg.uid}')" style="margin-top:4px; width:16px; height:16px; cursor:pointer;" />`
+                : ""}
+              <div>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                  <span style="font-family:monospace; font-size:15px; font-weight:800; color:var(--ml-navy);">${reg.pacoteId}</span>
+                  <span class="badge" style="background:#DBEAFE; color:#1E40AF; border:1px solid #93C5FD;">📦 ${reg.caixa || "Sem caixa"}</span>
+                  ${sla.badgeHtml}
+                  <span style="font-size:12px; font-weight:600;">${reg.motivo}</span>
+                </div>
+                <div style="font-size:12px; color:#6B7280; margin-top:3px;">
+                  Motorista devolução: <strong>${reg.motorista}</strong> • Operador: <strong>${reg.operador}</strong> • Recebido em: ${formatarDataHora(reg.dataHoraRegistro)} • Limite: ${formatarData(reg.dataLimite)}
+                </div>
+                ${retiradaDetalhe}
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              ${reg.status === "ativo"
+                ? `<select onchange="alterarCaixaRegistro('${reg.uid}', this.value)" title="Trocar caixa" style="width:auto; padding:6px 8px; font-size:12px; font-weight:700; color:var(--ml-navy);">
+                     <option value="Caixa 1" ${(reg.caixa || "") === "Caixa 1" ? "selected" : ""}>Caixa 1</option>
+                     <option value="Caixa 2" ${(reg.caixa || "") === "Caixa 2" ? "selected" : ""}>Caixa 2</option>
+                     <option value="Caixa 3" ${(reg.caixa || "") === "Caixa 3" ? "selected" : ""}>Caixa 3</option>
+                     <option value="Caixa 4" ${(reg.caixa || "") === "Caixa 4" ? "selected" : ""}>Caixa 4</option>
+                     ${reg.caixa && !["Caixa 1", "Caixa 2", "Caixa 3", "Caixa 4"].includes(reg.caixa) ? `<option value="${reg.caixa}" selected>${reg.caixa}</option>` : ""}
+                   </select>
+                   <button type="button" onclick="abrirModalRetirada(['${reg.uid}'])" class="btn btn-xls" style="padding:7px 12px; font-size:12px;">Registrar Retirada / Baixar</button>`
+                : `<button type="button" onclick="estornarBaixa('${reg.uid}')" class="btn btn-light" style="padding:6px 10px; font-size:12px;">Reabrir</button>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      box.innerHTML = html;
+    }
+
+    function alternarSelecaoBusca(uid) {
+      if (state.idsSelecionadosBusca.has(uid)) state.idsSelecionadosBusca.delete(uid);
+      else state.idsSelecionadosBusca.add(uid);
+      executarBuscaInicial();
+    }
+
+    function selecionarTodosBuscaAtivos() {
+      const encontrados = obterEncontradosBuscaAtual();
+      const ativos = encontrados.filter((r) => r.status === "ativo");
+      const todosJaMarcados = ativos.length > 0 && ativos.every((r) => state.idsSelecionadosBusca.has(r.uid));
+      if (todosJaMarcados) {
+        ativos.forEach((r) => state.idsSelecionadosBusca.delete(r.uid));
+      } else {
+        ativos.forEach((r) => state.idsSelecionadosBusca.add(r.uid));
+      }
+      executarBuscaInicial();
+    }
+
+    function obterEncontradosBuscaAtual() {
+      const emLote = !document.getElementById("boxBuscaLote").classList.contains("hidden");
+      if (!emLote) {
+        const termo = extrairIdPacote(document.getElementById("inputBuscaInicial").value).toLowerCase()
+          || document.getElementById("inputBuscaInicial").value.trim().toLowerCase();
+        if (!termo) return [];
+        return state.registros.filter((r) =>
+          String(r.pacoteId || "").toLowerCase().includes(termo) ||
+          String(r.codigoBruto || "").toLowerCase().includes(termo)
+        );
+      }
+
+      const raw = document.getElementById("textareaBuscaLote").value || "";
+      const ids = [...new Set(raw.split(/[\s,;]+/).map((t) => extrairIdPacote(t).toLowerCase()).filter(Boolean))];
+      if (!ids.length) return [];
+      return state.registros.filter((r) => ids.includes(String(r.pacoteId || "").toLowerCase()));
+    }
+
+    function executarBuscaInicial() {
+      const emLote = !document.getElementById("boxBuscaLote").classList.contains("hidden");
+      if (!emLote) {
+        const termo = document.getElementById("inputBuscaInicial").value.trim();
+        if (!termo) {
+          renderizarListaResultadosBusca([], []);
+          return;
+        }
+        const encontrados = obterEncontradosBuscaAtual();
+        renderizarListaResultadosBusca(encontrados, encontrados.length === 0 ? [termo] : []);
+      } else {
+        executarBuscaLote();
+      }
+    }
+
+    function executarBuscaLote() {
+      atualizarContadorBuscaLote();
+      const raw = document.getElementById("textareaBuscaLote").value || "";
+      const tokensOriginais = [...new Set(raw.split(/[\s,;]+/).map((t) => extrairIdPacote(t)).filter(Boolean))];
+      if (tokensOriginais.length === 0) {
+        mostrarToast("Informe ao menos um ID para buscar em lote.", "amber");
+        renderizarListaResultadosBusca([], []);
+        return;
+      }
+
+      const encontrados = [];
+      const naoEncontrados = [];
+
+      tokensOriginais.forEach((idBusca) => {
+        const matches = state.registros.filter(
+          (r) => String(r.pacoteId || "").toLowerCase() === idBusca.toLowerCase() ||
+                 String(r.codigoBruto || "").toLowerCase() === idBusca.toLowerCase()
+        );
+        if (matches.length > 0) {
+          matches.forEach((m) => {
+            if (!encontrados.some((e) => e.uid === m.uid)) encontrados.push(m);
+          });
+        } else {
+          naoEncontrados.push(idBusca);
+        }
+      });
+
+      encontrados.filter((r) => r.status === "ativo").forEach((r) => state.idsSelecionadosBusca.add(r.uid));
+      renderizarListaResultadosBusca(encontrados, naoEncontrados);
+    }
+
+    function limparBuscaInicial() {
+      state.idsSelecionadosBusca.clear();
+      document.getElementById("inputBuscaInicial").value = "";
+      document.getElementById("textareaBuscaLote").value = "";
+      atualizarContadorBuscaLote();
+      renderizarListaResultadosBusca([], []);
+    }
+
+    function alternarTravaRetirada() {
+      const motInput = document.getElementById("inputMotoristaRetirada");
+      const placaInput = document.getElementById("inputPlacaRetirada");
+
+      if (!state.retiradaTravada) {
+        const mot = motInput.value.trim();
+        const placa = placaInput.value.trim().toUpperCase();
+        if (!mot && !placa) {
+          mostrarToast("Preencha o motorista e/ou placa antes de travar.", "amber");
+          motInput.focus();
+          return;
+        }
+        state.retiradaTravada = true;
+        state.motoristaRetiradaTravado = mot;
+        state.placaRetiradaTravada = placa;
+        mostrarToast("Motorista e placa travados para as próximas retiradas!", "green");
+      } else {
+        state.retiradaTravada = false;
+        state.motoristaRetiradaTravado = "";
+        state.placaRetiradaTravada = "";
+        motInput.value = "";
+        placaInput.value = "";
+        mostrarToast("Trava de motorista e placa removida.", "amber");
+      }
+      atualizarVisualTravaRetirada();
+    }
+
+    function atualizarVisualTravaRetirada() {
+      const btn = document.getElementById("btnTravarRetirada");
+      const icone = document.getElementById("iconeTravaRetirada");
+      const texto = document.getElementById("textoTravaRetirada");
+      if (!btn || !icone || !texto) return;
+
+      if (state.retiradaTravada) {
+        btn.className = "btn btn-navy";
+        icone.textContent = "🔒";
+        texto.textContent = "Motorista e Placa Travados";
+      } else {
+        btn.className = "btn btn-light";
+        icone.textContent = "🔓";
+        texto.textContent = "Travar Motorista e Placa";
+      }
+    }
+
+    // Retirada com Motorista, Placa e Protocolo para Auditoria
+    function abrirModalRetirada(uids) {
+      const listaUids = Array.isArray(uids) ? uids : [uids];
+      const pacotes = state.registros.filter((r) => listaUids.includes(r.uid) && r.status === "ativo");
+      if (pacotes.length === 0) {
+        mostrarToast("Nenhum pacote ativo selecionado para retirada.", "amber");
+        return;
+      }
+
+      state.uidsRetiradaPendentes = pacotes.map((p) => p.uid);
+      state.ultimoProtocoloGerado = null;
+
+      document.getElementById("subtituloModalRetirada").textContent =
+        `Pacotes selecionados: ${pacotes.length} • ${state.retiradaTravada ? "Motorista e placa travados" : "Informe motorista e placa"}`;
+      document.getElementById("resumoPacotesRetirada").innerHTML =
+        `Quantidade de pacotes: ${pacotes.length} <br>` +
+        `IDs: ${pacotes.map((p) => p.pacoteId).join(", ")}`;
+
+      const motInput = document.getElementById("inputMotoristaRetirada");
+      const placaInput = document.getElementById("inputPlacaRetirada");
+
+      if (state.retiradaTravada) {
+        motInput.value = state.motoristaRetiradaTravado;
+        placaInput.value = state.placaRetiradaTravada;
+      } else {
+        motInput.value = "";
+        placaInput.value = "";
+      }
+
+      atualizarVisualTravaRetirada();
+      atualizarAutocompletes();
+      document.getElementById("areaProtocoloGerado").classList.add("hidden");
+      document.getElementById("botoesAcaoRetirada").classList.remove("hidden");
+      document.getElementById("modalRetirada").classList.add("open");
+      if (!state.retiradaTravada) {
+        setTimeout(() => motInput.focus(), 50);
+      }
+    }
+
+    function fecharModalRetirada() {
+      document.getElementById("modalRetirada").classList.remove("open");
+      state.uidsRetiradaPendentes = [];
+    }
+
+    async function confirmarRetiradaComProtocolo() {
+      const motDigitado = document.getElementById("inputMotoristaRetirada").value.trim();
+      const placaDigitada = document.getElementById("inputPlacaRetirada").value.trim().toUpperCase();
+
+      if (state.retiradaTravada) {
+        state.motoristaRetiradaTravado = motDigitado;
+        state.placaRetiradaTravada = placaDigitada;
+      }
+
+      const motoristaRet = motDigitado || "Não informado";
+      const placaRet = placaDigitada || "Não informada";
+      const agora = new Date();
+      const dataFormatada = agora.toLocaleDateString("pt-BR");
+      const horaFormatada = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const protocoloId = "PROT-" + agora.getFullYear().toString().slice(-2) +
+        String(agora.getMonth() + 1).padStart(2, "0") +
+        String(agora.getDate()).padStart(2, "0") + "-" +
+        Math.floor(1000 + Math.random() * 9000);
+
+      const pacotesRetirados = state.registros.filter((r) => state.uidsRetiradaPendentes.includes(r.uid));
+      if (pacotesRetirados.length === 0) return;
+
+      for (const reg of pacotesRetirados) {
+        reg.status = "baixado";
+        reg.dataHoraBaixa = agora.toISOString();
+        reg.retiradaInfo = {
+          motorista: motoristaRet,
+          placa: placaRet,
+          dataHora: agora.toISOString(),
+          protocoloId
+        };
+        reg.protocolosVinculados = [...new Set([...(reg.protocolosVinculados || []), protocoloId])];
+        await salvarNoBanco(reg);
+      }
+
+      const idsLista = pacotesRetirados.map((p) => p.pacoteId);
+      const textoResumo = [
+        `PROTOCOLO DE RETIRADA: ${protocoloId}`,
+        `UNIDADE: Agência Construmulti (Mercado Livre)`,
+        `DATA / HORA: ${dataFormatada} às ${horaFormatada}`,
+        `MOTORISTA: ${motoristaRet}`,
+        `PLACA: ${placaRet}`,
+        `QTD. PACOTES RETIRADOS: ${idsLista.length}`,
+        `IDs DOS PACOTES: ${idsLista.join(", ")}`
+      ].join("\n");
+
+      const objProtocolo = {
+        protocoloId,
+        unidade: "Agência Construmulti",
+        dataHora: agora.toISOString(),
+        dataFormatada,
+        horaFormatada,
+        motorista: motoristaRet,
+        placa: placaRet,
+        quantidadePacotes: idsLista.length,
+        idsPacotes: idsLista,
+        incluidoNoRelatorio: false,
+        textoResumo
+      };
+
+      state.ultimoProtocoloGerado = objProtocolo;
+      state.protocolos.unshift(objProtocolo);
+      try { localStorage.setItem(PROTOCOLOS_LOCAL_KEY, JSON.stringify(state.protocolos)); } catch (_) {}
+      await enviarProtocoloFirebase(objProtocolo);
+      atualizarBadgesProtocolos();
+
+      pacotesRetirados.forEach((p) => state.idsSelecionadosBusca.delete(p.uid));
+      if (document.getElementById("resultadoBuscaInicial") && !document.getElementById("resultadoBuscaInicial").classList.contains("hidden")) {
+        executarBuscaInicial();
+      }
+      document.getElementById("textoProtocoloGerado").textContent = textoResumo;
+      document.getElementById("areaProtocoloGerado").classList.remove("hidden");
+      document.getElementById("botoesAcaoRetirada").classList.add("hidden");
+      mostrarToast(`Retirada confirmada! Protocolo ${protocoloId} gerado.`, "green");
+    }
+
+    function incluirProtocoloNoRelatorioAtual() {
+      if (!state.ultimoProtocoloGerado) return;
+      state.ultimoProtocoloGerado.incluidoNoRelatorio = true;
+      const idx = state.protocolos.findIndex((p) => p.protocoloId === state.ultimoProtocoloGerado.protocoloId);
+      if (idx >= 0) state.protocolos[idx].incluidoNoRelatorio = true;
+      try { localStorage.setItem(PROTOCOLOS_LOCAL_KEY, JSON.stringify(state.protocolos)); } catch (_) {}
+      enviarProtocoloFirebase(state.protocolos[idx] || state.ultimoProtocoloGerado);
+      atualizarBadgesProtocolos();
+      mostrarToast(`Protocolo ${state.ultimoProtocoloGerado.protocoloId} incluído no relatório para auditoria!`, "green");
+    }
+
+    function copiarProtocoloAtual() {
+      if (!state.ultimoProtocoloGerado) return;
+      navigator.clipboard?.writeText(state.ultimoProtocoloGerado.textoResumo).then(() => {
+        mostrarToast("Protocolo copiado para a área de transferência.", "green");
+      }).catch(() => {
+        mostrarToast("Não foi possível copiar automaticamente.", "amber");
+      });
+    }
+
+    function atualizarBadgesProtocolos() {
+      const el = document.getElementById("badgeQtdProtocolos");
+      if (el) el.textContent = state.protocolos.length;
+    }
+
+    function abrirModalProtocolos() {
+      const body = document.getElementById("listaProtocolosBody");
+      if (!state.protocolos.length) {
+        body.innerHTML = `<div style="text-align:center; color:#6B7280; padding:24px;">Nenhum protocolo de retirada gerado até o momento.</div>`;
+      } else {
+        body.innerHTML = state.protocolos.map((p, idx) => `
+          <div style="border:1px solid #E5E7EB; border-radius:10px; padding:12px; background:#FFF; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="color:var(--ml-navy); font-size:13px;">${p.protocoloId} • ${p.quantidadePacotes} pacote(s)</strong>
+              <span class="badge ${p.incluidoNoRelatorio ? "badge-verde" : "badge-amarelo"}">
+                ${p.incluidoNoRelatorio ? "Incluído no Relatório" : "Não incluído"}
+              </span>
+            </div>
+            <div class="protocol-box" style="padding:10px;">${p.textoResumo}</div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" onclick="alternarInclusaoProtocoloRelatorio(${idx})" class="btn ${p.incluidoNoRelatorio ? "btn-light" : "btn-xls"}" style="padding:6px 10px; font-size:12px;">
+                ${p.incluidoNoRelatorio ? "Remover do Relatório" : "+ Acrescentar ao Relatório"}
+              </button>
+            </div>
+          </div>
+        `).join("");
+      }
+      document.getElementById("modalProtocolos").classList.add("open");
+    }
+
+    function alternarInclusaoProtocoloRelatorio(idx) {
+      const p = state.protocolos[idx];
+      if (!p) return;
+      p.incluidoNoRelatorio = !p.incluidoNoRelatorio;
+      try { localStorage.setItem(PROTOCOLOS_LOCAL_KEY, JSON.stringify(state.protocolos)); } catch (_) {}
+      enviarProtocoloFirebase(p);
+      abrirModalProtocolos();
+      mostrarToast(p.incluidoNoRelatorio ? `Protocolo ${p.protocoloId} adicionado ao relatório.` : `Protocolo ${p.protocoloId} removido do relatório.`, "green");
+    }
+
+    function fecharModalProtocolos() {
+      document.getElementById("modalProtocolos").classList.remove("open");
+    }
+
+    // Central de Registros (Atalho)
+    function abrirCentralRegistros(statusInicial = null) {
+      if (statusInicial) {
+        document.getElementById("filtroStatus").value = statusInicial;
+      }
+      renderizarTabela();
+      document.getElementById("drawerRegistros").classList.add("open");
+    }
+
+    function fecharCentralRegistros() {
+      document.getElementById("drawerRegistros").classList.remove("open");
+    }
+
+    async function estornarBaixa(uid) {
+      const reg = state.registros.find((r) => r.uid === uid);
+      if (!reg) return;
+      reg.status = "ativo";
+      reg.dataHoraBaixa = null;
+      await salvarNoBanco(reg);
+      mostrarToast(`Pacote ${reg.pacoteId} reativado.`, "amber");
+    }
+
+    async function excluirRegistro(uid) {
+      const reg = state.registros.find((r) => r.uid === uid);
+      if (!reg) return;
+      if (!confirm(`Excluir o registro do pacote ${reg.pacoteId}?`)) return;
+
+      state.registros = state.registros.filter((r) => r.uid !== uid);
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.registros)); } catch (_) {}
+      delete state.fotosLocais[uid];
+      try { localStorage.setItem(FOTOS_LOCAL_KEY, JSON.stringify(state.fotosLocais)); } catch (_) {}
+      renderizarTabela();
+      await removerRegistroFirebase(uid);
+      mostrarToast(`Registro ${reg.pacoteId} excluído.`, "red");
+    }
+
+    function obterRegistrosFiltrados() {
+      const termo = document.getElementById("inputBusca").value.trim().toLowerCase();
+      const statusFiltro = document.getElementById("filtroStatus").value;
+      const motivoFiltro = document.getElementById("filtroMotivo").value;
+      const caixaFiltro = document.getElementById("filtroCaixa")?.value || "todos";
+      const dataIni = document.getElementById("filtroDataInicio").value;
+      const dataFim = document.getElementById("filtroDataFim").value;
+
+      return state.registros.filter((reg) => {
+        const sla = calcularMetricasPrazo(reg);
+        if (statusFiltro === "ativos" && reg.status !== "ativo") return false;
+        if (statusFiltro === "baixados" && reg.status !== "baixado") return false;
+        if (["verde", "amarelo", "vermelho"].includes(statusFiltro) && sla.chaveFiltro !== statusFiltro) return false;
+        if (motivoFiltro !== "todos" && reg.motivo !== motivoFiltro) return false;
+        if (caixaFiltro !== "todos" && (reg.caixa || "Sem caixa") !== caixaFiltro) return false;
+
+        if (dataIni || dataFim) {
+          const dataReg = new Date(reg.dataHoraRegistro);
+          if (dataIni) {
+            const ini = new Date(dataIni + "T00:00:00");
+            if (dataReg < ini) return false;
+          }
+          if (dataFim) {
+            const fim = new Date(dataFim + "T23:59:59.999");
+            if (dataReg > fim) return false;
+          }
+        }
+
+        if (termo) {
+          const protTexto = (reg.protocolosVinculados || []).join(" ");
+          const retTexto = reg.retiradaInfo ? `${reg.retiradaInfo.motorista} ${reg.retiradaInfo.placa}` : "";
+          const alvo = `${reg.pacoteId || ""} ${reg.codigoBruto || ""} ${reg.caixa || ""} ${reg.motorista || ""} ${reg.operador || ""} ${reg.motivo || ""} ${protTexto} ${retTexto}`.toLowerCase();
+          if (!alvo.includes(termo)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderizarTabela() {
+      let ativos = 0, verde = 0, amarelo = 0, vermelho = 0, baixados = 0;
+      state.registros.forEach((r) => {
+        const sla = calcularMetricasPrazo(r);
+        if (r.status === "baixado") baixados++;
+        else {
+          ativos++;
+          if (sla.chaveFiltro === "verde") verde++;
+          else if (sla.chaveFiltro === "amarelo") amarelo++;
+          else if (sla.chaveFiltro === "vermelho") vermelho++;
+        }
+      });
+
+      document.getElementById("kpiTotalAtivos").textContent = ativos;
+      document.getElementById("kpiVerde").textContent = verde;
+      document.getElementById("kpiAmarelo").textContent = amarelo;
+      document.getElementById("kpiVermelho").textContent = vermelho;
+      document.getElementById("kpiBaixados").textContent = baixados;
+      document.getElementById("badgeQtdTodos").textContent = state.registros.length;
+
+      const filtrados = obterRegistrosFiltrados();
+      document.getElementById("contagemFiltrada").textContent = filtrados.length;
+
+      const tbody = document.getElementById("tabelaCorpo");
+      if (filtrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="padding:36px 16px; text-align:center; color:#9CA3AF;">Nenhum registro encontrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map((reg) => {
+        const sla = calcularMetricasPrazo(reg);
+        const fotoSrc = state.fotosLocais[reg.uid];
+        const botaoFoto = fotoSrc
+          ? `<button type="button" onclick="abrirModalFoto('${reg.uid}', '${reg.pacoteId}')" style="padding:2px; border:1px solid #D1D5DB; border-radius:6px; background:#FFF; cursor:pointer;">
+               <img src="${fotoSrc}" alt="Foto" style="width:32px; height:32px; object-fit:cover; border-radius:4px; display:block;" />
+             </button>`
+          : `<span style="color:#D1D5DB;">—</span>`;
+
+        const botaoAcao = reg.status === "ativo"
+          ? `<button type="button" onclick="abrirModalRetirada(['${reg.uid}'])" class="btn btn-xls" style="padding:6px 10px; font-size:12px;">Baixar / Retirar</button>`
+          : `<button type="button" onclick="estornarBaixa('${reg.uid}')" class="btn btn-light" style="padding:5px 9px; font-size:12px;">Reabrir</button>`;
+
+        const infoRetirada = reg.retiradaInfo
+          ? `<div style="font-size:11px; color:#047857; font-weight:700;">
+               Ret: ${reg.retiradaInfo.motorista} (${reg.retiradaInfo.placa}) • ${reg.retiradaInfo.protocoloId}
+             </div>`
+          : "";
+
+        const caixaBadge = `<span class="badge" style="background:#DBEAFE; color:#1E40AF;">📦 ${reg.caixa || "-"}</span>`;
+
+        return `
+          <tr class="${sla.classeLinha}">
+            <td>${sla.badgeHtml}</td>
+            <td style="font-family:monospace; font-weight:800; color:var(--ml-navy);">${reg.pacoteId}</td>
+            <td>${caixaBadge}</td>
+            <td style="font-weight:600;">${reg.motivo}</td>
+            <td>
+              <div style="font-weight:700;">🚚 ${reg.motorista}</div>
+              <div style="font-size:12px; color:#6B7280;">👤 Rec: ${reg.operador}</div>
+              ${infoRetirada}
+            </td>
+            <td style="white-space:nowrap;">
+              <div>${formatarDataHora(reg.dataHoraRegistro)}</div>
+              ${reg.dataHoraBaixa ? `<div style="font-size:11px; color:#047857; font-weight:700;">Baixa: ${formatarDataHora(reg.dataHoraBaixa)}</div>` : ""}
+            </td>
+            <td style="font-weight:700; white-space:nowrap;">${formatarData(reg.dataLimite)}</td>
+            <td style="text-align:center;">${botaoFoto}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              ${botaoAcao}
+              <button type="button" onclick="excluirRegistro('${reg.uid}')" class="btn btn-light" style="padding:6px 9px; color:#DC2626;" title="Excluir">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function obterProtocolosParaRelatorio() {
+      return state.protocolos.filter((p) => p.incluidoNoRelatorio);
+    }
+
+    function exportarXLS() {
+      const lista = obterRegistrosFiltrados();
+      const protRel = obterProtocolosParaRelatorio();
+      if (lista.length === 0 && protRel.length === 0) {
+        mostrarToast("Não há registros ou protocolos incluídos para exportar.", "amber");
+        return;
+      }
+
+      let html = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <table border="1" cellpadding="6" cellspacing="0">
+            <thead>
+              <tr style="background-color:#FFE600; color:#2D3277; font-weight:bold;">
+                <th colspan="11">AGÊNCIA CONSTRUMULTI — RELATÓRIO DE DEVOLUÇÕES MERCADO LIVRE (SLA + AUDITORIA)</th>
+              </tr>
+              <tr style="background-color:#2D3277; color:#FFFFFF; font-weight:bold;">
+                <th>Status SLA</th>
+                <th>ID do Pacote</th>
+                <th>Caixa / Local</th>
+                <th>Motivo da Devolução</th>
+                <th>Motorista Devolução</th>
+                <th>Operador Recebimento</th>
+                <th>Data/Hora Devolução</th>
+                <th>Data Limite (5d)</th>
+                <th>Data/Hora Baixa ML</th>
+                <th>Motorista / Placa Retirada</th>
+                <th>Protocolo</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      lista.forEach((reg) => {
+        const sla = calcularMetricasPrazo(reg);
+        const retTxt = reg.retiradaInfo ? `${reg.retiradaInfo.motorista} / ${reg.retiradaInfo.placa}` : "-";
+        const protTxt = (reg.protocolosVinculados || []).join(", ") || "-";
+        html += `
+          <tr style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex}; font-weight:bold;">${sla.statusSla}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex}; mso-number-format:'\@'; font-weight:bold;">${reg.pacoteId}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex}; font-weight:bold;">${reg.caixa || "-"}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">${reg.motivo}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">${reg.motorista}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">${reg.operador}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">${formatarDataHora(reg.dataHoraRegistro)}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex}; font-weight:bold;">${formatarData(reg.dataLimite)}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">${reg.dataHoraBaixa ? formatarDataHora(reg.dataHoraBaixa) : "-"}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex};">${retTxt}</td>
+            <td style="background-color:${sla.corRelatorioHex}; color:${sla.corTextoHex}; font-weight:bold;">${protTxt}</td>
+          </tr>
+        `;
+      });
+
+      if (protRel.length > 0) {
+        html += `
+          <tr style="background-color:#FFE600; color:#2D3277; font-weight:bold;">
+            <th colspan="11">PROTOCOLOS DE RETIRADA ANEXADOS PARA AUDITORIA</th>
+          </tr>
+          <tr style="background-color:#1E293B; color:#FFFFFF; font-weight:bold;">
+            <th>Protocolo</th>
+            <th>Data / Hora</th>
+            <th>Motorista Retirada</th>
+            <th>Placa</th>
+            <th>Qtd. Pacotes</th>
+            <th colspan="6">IDs dos Pacotes Retirados</th>
+          </tr>
+        `;
+        protRel.forEach((p) => {
+          html += `
+            <tr>
+              <td style="font-weight:bold;">${p.protocoloId}</td>
+              <td>${p.dataFormatada} ${p.horaFormatada}</td>
+              <td>${p.motorista}</td>
+              <td>${p.placa}</td>
+              <td style="font-weight:bold;">${p.quantidadePacotes}</td>
+              <td colspan="6">${p.idsPacotes.join(", ")}</td>
+            </tr>
+          `;
+        });
+      }
+
+      html += `</tbody></table></body></html>`;
+      const blob = new Blob(["﻿", html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Devolucoes_ML_Construmulti_${new Date().toISOString().slice(0, 10)}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast("Planilha XLS gerada!", "green");
+    }
+
+    function exportarPDF() {
+      const lista = obterRegistrosFiltrados();
+      const protRel = obterProtocolosParaRelatorio();
+      if (lista.length === 0 && protRel.length === 0) {
+        mostrarToast("Não há registros ou protocolos incluídos para exportar.", "amber");
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        mostrarToast("Biblioteca PDF não carregou. Verifique a internet.", "red");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      doc.setFillColor(255, 230, 0);
+      doc.rect(0, 0, 297, 22, "F");
+      doc.setTextColor(45, 50, 119);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("AGÊNCIA CONSTRUMULTI — CONTROLE DE DEVOLUÇÕES MERCADO LIVRE", 14, 10);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text(`Emitido em: ${new Date().toLocaleString("pt-BR")}  |  Total: ${lista.length} pacote(s)  |  Protocolos: ${protRel.length}`, 14, 17);
+
+      const linhas = lista.map((reg) => {
+        const sla = calcularMetricasPrazo(reg);
+        const rotuloPdf = sla.chaveFiltro === "verde"
+          ? `[OK <=3d] No Prazo (${sla.diasDecorridos}d)`
+          : sla.chaveFiltro === "amarelo"
+          ? `[ALERTA 4-5d] Alerta (${sla.diasDecorridos}d)`
+          : sla.chaveFiltro === "vermelho"
+          ? `[ATRASADO >5d] Atrasado (${sla.diasDecorridos}d)`
+          : `[BAIXADO ML] Baixado (${sla.diasDecorridos}d)`;
+
+        const retInfo = reg.retiradaInfo ? `${reg.retiradaInfo.motorista} (${reg.retiradaInfo.placa})` : "-";
+        const protStr = (reg.protocolosVinculados || []).join(", ") || "-";
+
+        return {
+          rowData: [
+            rotuloPdf,
+            reg.pacoteId,
+            reg.caixa || "-",
+            reg.motivo,
+            reg.motorista,
+            formatarDataHora(reg.dataHoraRegistro),
+            formatarData(reg.dataLimite),
+            retInfo,
+            protStr
+          ],
+          sla
+        };
+      });
+
+      doc.autoTable({
+        startY: 27,
+        head: [["Status SLA", "ID do Pacote", "Caixa", "Motivo", "Motorista Dev.", "Recebimento", "Limite (5d)", "Retirada / Placa", "Protocolo"]],
+        body: linhas.map((item) => item.rowData),
+        styles: { fontSize: 8, cellPadding: 2.5 },
+        headStyles: { fillColor: [45, 50, 119], textColor: [255, 255, 255], fontStyle: "bold" },
+        didParseCell: function (data) {
+          if (data.section === "body") {
+            const slaInfo = linhas[data.row.index]?.sla;
+            if (slaInfo) {
+              data.cell.styles.fillColor = slaInfo.corPdfRgb;
+              data.cell.styles.textColor = slaInfo.textoPdfRgb;
+              if (data.column.index === 0 || data.column.index === 1) data.cell.styles.fontStyle = "bold";
+            }
+          }
+        }
+      });
+
+      if (protRel.length > 0) {
+        const finalY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 10 : 40;
+        doc.setTextColor(45, 50, 119);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text("PROTOCOLOS DE RETIRADA PARA AUDITORIA", 14, finalY);
+
+        doc.autoTable({
+          startY: finalY + 4,
+          head: [["Protocolo", "Data / Hora", "Motorista", "Placa", "Qtd. Pacotes", "IDs Retirados"]],
+          body: protRel.map((p) => [
+            p.protocoloId,
+            `${p.dataFormatada} ${p.horaFormatada}`,
+            p.motorista,
+            p.placa,
+            String(p.quantidadePacotes),
+            p.idsPacotes.join(", ")
+          ]),
+          styles: { fontSize: 8, cellPadding: 2.5 },
+          headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: "bold" }
+        });
+      }
+
+      doc.save(`Relatorio_Devolucoes_ML_Construmulti_${new Date().toISOString().slice(0, 10)}.pdf`);
+      mostrarToast("Relatório PDF gerado!", "green");
+    }
+
+    function salvarPreferenciaEquipe(motorista, operador) {
+      let salvo = { motoristas: [], operadores: [], ultimoOperador: "" };
+      try { salvo = JSON.parse(localStorage.getItem(EQUIPE_KEY) || JSON.stringify(salvo)); } catch (_) {}
+      if (motorista && !salvo.motoristas.includes(motorista)) salvo.motoristas.unshift(motorista);
+      if (operador && !salvo.operadores.includes(operador)) salvo.operadores.unshift(operador);
+      salvo.motoristas = salvo.motoristas.slice(0, 12);
+      salvo.operadores = salvo.operadores.slice(0, 8);
+      salvo.ultimoOperador = operador;
+      try { localStorage.setItem(EQUIPE_KEY, JSON.stringify(salvo)); } catch (_) {}
+    }
+
+    function atualizarAutocompletes() {
+      let salvo = { motoristas: [], operadores: [], ultimoOperador: "" };
+      try { salvo = JSON.parse(localStorage.getItem(EQUIPE_KEY) || JSON.stringify(salvo)); } catch (_) {}
+
+      const motoristasSet = new Set([
+        ...salvo.motoristas,
+        ...state.registros.map((r) => r.motorista).filter(Boolean),
+        ...state.protocolos.map((p) => p.motorista).filter(Boolean)
+      ]);
+      const operadoresSet = new Set([...salvo.operadores, ...state.registros.map((r) => r.operador).filter(Boolean)]);
+
+      document.getElementById("listaMotoristas").innerHTML = [...motoristasSet].map((m) => `<option value="${m}">`).join("");
+      document.getElementById("listaOperadores").innerHTML = [...operadoresSet].map((o) => `<option value="${o}">`).join("");
+
+      document.getElementById("atalhosMotoristas").innerHTML = [...motoristasSet].slice(0, 4).map((m) =>
+        `<button type="button" onclick="document.getElementById('inputMotorista').value='${m.replace(/'/g, "\\'")}'" class="chip-btn">${m}</button>`
+      ).join("");
+
+      document.getElementById("atalhosOperadores").innerHTML = [...operadoresSet].slice(0, 4).map((o) =>
+        `<button type="button" onclick="document.getElementById('inputOperador').value='${o.replace(/'/g, "\\'")}'" class="chip-btn">${o}</button>`
+      ).join("");
+
+      const placasSet = new Set([
+        ...state.protocolos.map((p) => p.placa).filter((pl) => pl && pl !== "Não informada"),
+        ...state.registros.map((r) => r.retiradaInfo?.placa).filter((pl) => pl && pl !== "Não informada")
+      ]);
+
+      const listaPlacasEl = document.getElementById("listaPlacasRetirada");
+      if (listaPlacasEl) {
+        listaPlacasEl.innerHTML = [...placasSet].map((pl) => `<option value="${pl}">`).join("");
+      }
+
+      const atalhosMotRet = document.getElementById("atalhosMotoristasRetirada");
+      if (atalhosMotRet) {
+        atalhosMotRet.innerHTML = [...motoristasSet].slice(0, 4).map((m) =>
+          `<button type="button" onclick="document.getElementById('inputMotoristaRetirada').value='${m.replace(/'/g, "\\'")}'" class="chip-btn">${m}</button>`
+        ).join("");
+      }
+
+      const atalhosPlacasRet = document.getElementById("atalhosPlacasRetirada");
+      if (atalhosPlacasRet) {
+        atalhosPlacasRet.innerHTML = [...placasSet].slice(0, 4).map((pl) =>
+          `<button type="button" onclick="document.getElementById('inputPlacaRetirada').value='${pl.replace(/'/g, "\\'")}'" class="chip-btn">${pl}</button>`
+        ).join("");
+      }
+
+      const campoOp = document.getElementById("inputOperador");
+      if (!campoOp.value && salvo.ultimoOperador) campoOp.value = salvo.ultimoOperador;
+    }
+
+    function alternarFixarEquipe() {
+      state.equipeFixada = !state.equipeFixada;
+      document.getElementById("iconeCadeado").textContent = state.equipeFixada ? "🔒" : "🔓";
+      document.getElementById("textoFixarEquipe").textContent = state.equipeFixada ? "Motorista e Operador Fixados" : "Fixar Motorista e Operador";
+    }
+
+    function alternarModo(modo) {
+      const ind = document.getElementById("painelIndividual");
+      const lot = document.getElementById("painelLote");
+      const tabInd = document.getElementById("tabIndividual");
+      const tabLot = document.getElementById("tabLote");
+
+      if (modo === "lote") {
+        if (ind) ind.classList.add("hidden");
+        if (lot) lot.classList.remove("hidden");
+        if (tabLot) tabLot.className = "btn btn-navy";
+        if (tabInd) tabInd.className = "btn btn-light";
+        setTimeout(() => {
+          const ta = document.getElementById("textareaLote");
+          if (ta) ta.focus();
+        }, 50);
+      } else {
+        if (lot) lot.classList.add("hidden");
+        if (ind) ind.classList.remove("hidden");
+        if (tabInd) tabInd.className = "btn btn-navy";
+        if (tabLot) tabLot.className = "btn btn-light";
+        setTimeout(() => {
+          const ic = document.getElementById("inputCodigo");
+          if (ic) ic.focus();
+        }, 50);
+      }
+    }
+
+    function atualizarContadorLote() {
+      const linhas = document.getElementById("textareaLote").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      document.getElementById("contadorLote").textContent = `${linhas.length} pacote(s) na lista`;
+    }
+
+    function processarFoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const maxDim = 800;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          state.fotoAtualBase64 = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("previewFotoImg").src = state.fotoAtualBase64;
+          document.getElementById("previewFotoBox").classList.remove("hidden");
+          document.getElementById("previewFotoBox").style.display = "flex";
+          document.getElementById("labelFoto").textContent = "Trocar Foto";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function limparFoto() {
+      state.fotoAtualBase64 = "";
+      document.getElementById("inputFoto").value = "";
+      document.getElementById("previewFotoImg").src = "";
+      document.getElementById("previewFotoBox").classList.add("hidden");
+      document.getElementById("previewFotoBox").style.display = "none";
+      document.getElementById("labelFoto").textContent = "Anexar / Tirar Foto";
+    }
+
+    function abrirModalFoto(uid, pacoteId) {
+      const src = state.fotosLocais[uid];
+      if (!src) return;
+      document.getElementById("modalFotoTitulo").textContent = `Foto do Pacote — ID ${pacoteId}`;
+      document.getElementById("modalFotoImg").src = src;
+      document.getElementById("modalFoto").classList.add("open");
+    }
+
+    function fecharModalFoto() {
+      document.getElementById("modalFoto").classList.remove("open");
+    }
+
+    function limparFiltros() {
+      document.getElementById("inputBusca").value = "";
+      document.getElementById("filtroStatus").value = "todos";
+      document.getElementById("filtroMotivo").value = "todos";
+      if (document.getElementById("filtroCaixa")) document.getElementById("filtroCaixa").value = "todos";
+      document.getElementById("filtroDataInicio").value = "";
+      document.getElementById("filtroDataFim").value = "";
+      renderizarTabela();
+    }
+
+    function mostrarToast(mensagem, tipo = "green") {
+      const toast = document.getElementById("toast");
+      const cores = { green: "#059669", amber: "#D97706", red: "#DC2626" };
+      toast.style.backgroundColor = cores[tipo] || cores.green;
+      toast.textContent = mensagem;
+      toast.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3200);
+    }
+
+    document.getElementById("inputCodigo").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        registrarPacoteIndividual();
+      }
+    });
+
+    atualizarAutocompletes();
+    atualizarBadgesProtocolos();
+    renderizarTabela();
+    buscarDadosFirebase();
+    setInterval(buscarDadosFirebase, 15000);
+
+  </script>
+</body>
+</html>
